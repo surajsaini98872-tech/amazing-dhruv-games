@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DHRUV GAMES</title>
+  link rel="icon"
+  <style>
+    :root {
+      --bg: #070d12;
+      --surface: #0e171f;
+      --surface-hover: #13202b;
+      --line: rgba(148, 163, 184, 0.14);
+      --line-glow: rgba(45, 212, 191, 0.45);
+      --teal: #2dd4bf;
+      --cyan: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --ease-slow: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      padding-bottom: 56px;
+      position: relative;
+    }
+
+    #siteContent {
+      filter: blur(14px) saturate(0.85);
+      transform: scale(1.02);
+      transition: filter 0.95s var(--ease-slow), transform 0.95s var(--ease-slow);
+    }
+
+    body.site-ready #siteContent {
+      filter: blur(0px) saturate(1);
+      transform: scale(1);
+    }
+
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(7, 13, 18, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      opacity: 1;
+      transition: opacity 0.9s var(--ease-slow), backdrop-filter 0.9s var(--ease-slow), visibility 0.9s;
+    }
+
+    #splashScreen.hide {
+      opacity: 0;
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 28px 32px;
+      border-radius: 24px;
+      background: rgba(14, 23, 31, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.24);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      animation: splashFloatSlow 2.2s var(--ease-slow) both;
+    }
+
+    .splash-logo {
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      background: rgba(7, 13, 18, 0.85);
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 36px rgba(45, 212, 191, 0.22);
+      animation: logoSlowIn 1.4s var(--ease-slow) both;
+    }
+
+    .splash-title {
+      font-size: clamp(22px, 6vw, 34px);
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--text);
+      animation: textSlowIn 1.5s var(--ease-slow) 0.2s both;
+    }
+
+    .splash-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      letter-spacing: 0.7px;
+      animation: textSlowIn 1.5s var(--ease-slow) 0.35s both;
+    }
+
+    .splash-bar {
+      width: min(220px, 66vw);
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .splash-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--cyan));
+      transform-origin: left center;
+      animation: barSlowFill 4.25s var(--ease-slow) forwards;
+    }
+
+    @keyframes splashFloatSlow {
+      0% { opacity: 0; transform: translateY(16px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes logoSlowIn {
+      0% { opacity: 0; transform: scale(0.78); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes textSlowIn {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes barSlowFill {
+      0% { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+
+    .ambient-glow {
+      position: fixed;
+      top: -140px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 680px;
+      height: 360px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.16) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 72%);
+      filter: blur(45px);
+      pointer-events: none;
+      z-index: 0;
+      animation: ambientBreath 6s var(--ease-slow) infinite alternate;
+    }
+
+    @keyframes ambientBreath {
+      0% { transform: translateX(-50%) scale(0.96); opacity: 0.75; }
+      100% { transform: translateX(-50%) scale(1.06); opacity: 1; }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(7, 13, 18, 0.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 18px;
+    }
+
+    .brand-bar {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(45, 212, 191, 0.12);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(17px, 4vw, 22px);
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .controls {
+      position: relative;
+      z-index: 5;
+      max-width: 1120px;
+      margin: 22px auto 0;
+      padding: 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.25s var(--ease-slow), box-shadow 0.25s var(--ease-slow);
+    }
+
+    .search-input:focus {
+      background: var(--surface-hover);
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.14);
+    }
+
+    .cats {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .cats::-webkit-scrollbar { display: none; }
+
+    .cat-btn {
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.25s var(--ease-slow);
+    }
+
+    .cat-btn.active {
+      background: rgba(45, 212, 191, 0.14);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .grid {
+      position: relative;
+      z-index: 5;
+      max-width: 1120px;
+      margin: 22px auto 0;
+      padding: 0 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      opacity: 1;
+      transition: transform 0.3s var(--ease-slow), border-color 0.3s var(--ease-slow), background 0.3s var(--ease-slow);
+    }
+
+    .card:hover {
+      background: var(--surface-hover);
+      transform: translateY(-4px);
+      border-color: var(--line-glow);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: rgba(7, 13, 18, 0.7);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .badge-status {
+      background: rgba(45, 212, 191, 0.12);
+      color: var(--teal);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .badge-cat {
+      background: rgba(148, 163, 184, 0.1);
+      color: #cbd5e1;
+      border: 1px solid var(--line);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .card h2 {
+      font-size: 16.5px;
+      font-weight: 800;
+      margin-top: 12px;
+      color: var(--text);
+    }
+
+    .card p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+
+    .play-btn {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      transition: transform 0.22s var(--ease-slow), background 0.22s var(--ease-slow);
+    }
+
+    .play-btn.live {
+      background: var(--teal);
+      color: #041312;
+    }
+
+    .play-btn.live:hover {
+      background: #5eead4;
+      transform: translateY(-1px);
+    }
+
+    .play-btn.soon {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .more-btn {
+      grid-column: 1 / -1;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="splashScreen">
+    <div class="splash-card">
+      <div class="splash-logo" aria-hidden="true">
+        <svg width="42" height="42" viewBox="0 0 32 32" fill="none">
+          <path d="M7 8H16.5C21.7467 8 26 11.5817 26 16C26 20.4183 21.7467 24 16.5 24H7V8Z" stroke="#2dd4bf" stroke-width="2.6" stroke-linejoin="round" />
+          <circle cx="15.5" cy="16" r="3.2" fill="#38bdf8" />
+        </svg>
+      </div>
+      <div class="splash-title">DHRUV GAMES</div>
+      <div class="splash-sub">ENTERING GAME PORTAL...</div>
+      <div class="splash-bar">
+        <div class="splash-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="siteContent">
+    <div class="ambient-glow"></div>
+
+    <header>
+      <div class="brand-bar">
+        <div class="brand">
+          <div class="logo-box" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+              <path d="M7 8H16.5C21.7467 8 26 11.5817 26 16C26 20.4183 21.7467 24 16.5 24H7V8Z" stroke="#2dd4bf" stroke-width="2.6" stroke-linejoin="round" />
+              <circle cx="15.5" cy="16" r="3" fill="#38bdf8" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">DHRUV GAMES</div>
+            <div class="brand-sub">Fast, Smooth Browser Games</div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="pill" id="totalCount">Total: 0</div>
+          <div class="pill" id="liveCount">Live: 0</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="controls">
+      <input
+        type="text"
+        id="searchBox"
+        class="search-input"
+        placeholder="Search DHRUV GAMES..."
+      />
+      <div class="cats" id="catBar">
+        <button class="cat-btn active" data-cat="All" type="button">All</button>
+        <button class="cat-btn" data-cat="Action" type="button">Action</button>
+        <button class="cat-btn" data-cat="Racing" type="button">Racing</button>
+        <button class="cat-btn" data-cat="Arcade" type="button">Arcade</button>
+        <button class="cat-btn" data-cat="Puzzle" type="button">Puzzle</button>
+      </div>
+    </section>
+
+    <main class="grid" id="gameGrid"></main>
+  </div>
+
+  <script src="games.js"></script>
+  <script>
+    (function () {
+      const splash = document.getElementById("splashScreen");
+
+      function finishEntry() {
+        document.body.classList.add("site-ready");
+        if (splash) {
+          splash.classList.add("hide");
+        }
+      }
+
+      // 4.5s smooth entry pause before unblurring into site
+      setTimeout(finishEntry, 4500);
+      if (splash) {
+        splash.addEventListener("click", finishEntry);
+      }
+
+      const grid = document.getElementById("gameGrid");
+      const searchBox = document.getElementById("searchBox");
+      const catBtns = document.querySelectorAll(".cat-btn");
+      const totalCount = document.getElementById("totalCount");
+      const liveCount = document.getElementById("liveCount");
+
+      let activeCat = "All";
+      let limit = 24;
+
+      function render() {
+        const list = Array.isArray(window.GAMES_LIST) ? window.GAMES_LIST : [];
+        const q = (searchBox.value || "").trim().toLowerCase();
+
+        totalCount.textContent = "Total: " + list.length;
+        liveCount.textContent = "Live: " + list.filter(function (g) { return Boolean(g && g.ready); }).length;
+
+        const filtered = list.filter(function (g) {
+          if (!g) return false;
+          const catOk = activeCat === "All" || g.category === activeCat;
+          const title = (g.title || "").toLowerCase();
+          const desc = (g.desc || "").toLowerCase();
+          const cat = (g.category || "").toLowerCase();
+          const textOk = !q || title.indexOf(q) !== -1 || desc.indexOf(q) !== -1 || cat.indexOf(q) !== -1;
+          return catOk && textOk;
+        });
+
+        grid.innerHTML = "";
+
+        if (!filtered.length) {
+          grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#94a3b8;padding:28px;">Is naam ya category mein koi game nahi mila.</p>';
+          return;
+        }
+
+        const shown = filtered.slice(0, limit);
+
+        shown.forEach(function (g) {
+          const card = document.createElement("article");
+          card.className = "card";
+
+          const isReady = Boolean(g.ready);
+          const btnClass = isReady ? "play-btn live" : "play-btn soon";
+          const btnLabel = isReady ? "Play Now" : "Coming Soon";
+          const link = isReady ? (g.file || "#") : "#";
+          const statusHtml = g.badge ? '<span class="badge-status">' + g.badge + '</span>' : "";
+
+          card.innerHTML =
+            "<div>" +
+              '<div class="card-top">' +
+                '<div class="icon-box">' + (g.icon || "🎮") + "</div>" +
+                '<div class="badges">' +
+                  statusHtml +
+                  '<span class="badge-cat">' + (g.category || "Game") + "</span>" +
+                "</div>" +
+              "</div>" +
+              "<h2>" + (g.title || "Untitled Game") + "</h2>" +
+              "<p>" + (g.desc || "") + "</p>" +
+            "</div>" +
+            '<a class="' + btnClass + '" href="' + link + '">' + btnLabel + "</a>";
+
+          grid.appendChild(card);
+        });
+
+        if (filtered.length > limit) {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "more-btn";
+          more.textContent = "Load More (" + shown.length + " / " + filtered.length + ")";
+          more.addEventListener("click", function () {
+            limit += 24;
+            render();
+          });
+          grid.appendChild(more);
+        }
+      }
+
+      searchBox.addEventListener("input", render);
+
+      catBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          catBtns.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          activeCat = btn.getAttribute("data-cat") || "All";
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

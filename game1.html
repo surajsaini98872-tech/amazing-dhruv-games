@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Mini Arena Shooter - AMEZING DHRUV GAMES</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #141e16; touch-action: none;
+      font-family: system-ui, sans-serif; color: #fff;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    .hud {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 700; z-index: 25;
+    }
+    .pill {
+      background: rgba(0, 0, 0, 0.65);
+      padding: 7px 12px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.2);
+      pointer-events: none;
+    }
+    .back-btn {
+      text-decoration: none;
+      background: #38bdf8;
+      color: #050811;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .pad {
+      position: fixed; bottom: 22px; left: 20px;
+      display: grid; grid-template-columns: repeat(3, 52px); gap: 6px;
+      z-index: 20;
+    }
+    .ctrl-btn {
+      height: 52px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff; font-size: 18px; font-weight: 700;
+    }
+    .ctrl-btn:active { background: rgba(250, 204, 21, 0.45); }
+    .empty { visibility: hidden; }
+    #fireBtn {
+      position: fixed; bottom: 32px; right: 22px;
+      width: 84px; height: 84px; border-radius: 50%;
+      background: rgba(239, 68, 68, 0.88);
+      border: 3px solid #fecaca;
+      color: #fff; font-size: 16px; font-weight: 800;
+      z-index: 20; box-shadow: 0 6px 20px rgba(239, 68, 68, 0.45);
+    }
+    #fireBtn:active { transform: scale(0.94); }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <a class="back-btn" href="index.html">← Home</a>
+    <div class="pill" id="hpText">HP: 100</div>
+    <div class="pill" id="killsText">KILLS: 0</div>
+  </div>
+
+  <canvas id="arena"></canvas>
+
+  <div class="pad">
+    <div class="empty"></div>
+    <button class="ctrl-btn" id="upBtn">▲</button>
+    <div class="empty"></div>
+    <button class="ctrl-btn" id="leftBtn">◀</button>
+    <button class="ctrl-btn" id="downBtn">▼</button>
+    <button class="ctrl-btn" id="rightBtn">▶</button>
+  </div>
+
+  <button id="fireBtn" type="button">FIRE</button>
+
+  <script>
+    const canvas = document.getElementById("arena");
+    const ctx = canvas.getContext("2d");
+    const hpText = document.getElementById("hpText");
+    const killsText = document.getElementById("killsText");
+
+    let w = window.innerWidth || 360;
+    let h = window.innerHeight || 640;
+    canvas.width = w;
+    canvas.height = h;
+
+    window.addEventListener("resize", () => {
+      w = canvas.width = window.innerWidth || 360;
+      h = canvas.height = window.innerHeight || 640;
+    });
+
+    const player = {
+      x: w * 0.5,
+      y: h * 0.5,
+      r: 16,
+      speed: 3.4,
+      hp: 100,
+      kills: 0,
+      aimAngle: -Math.PI / 2
+    };
+
+    const keys = { up: false, down: false, left: false, right: false };
+    let bullets = [];
+    let enemies = [];
+
+    function bindHold(btnId, dir) {
+      const el = document.getElementById(btnId);
+      const on = (e) => { e.preventDefault(); keys[dir] = true; };
+      const off = (e) => { e.preventDefault(); keys[dir] = false; };
+      el.addEventListener("pointerdown", on);
+      el.addEventListener("pointerup", off);
+      el.addEventListener("pointerleave", off);
+      el.addEventListener("pointercancel", off);
+    }
+
+    bindHold("upBtn", "up");
+    bindHold("downBtn", "down");
+    bindHold("leftBtn", "left");
+    bindHold("rightBtn", "right");
+
+    function spawnEnemy() {
+      const edge = Math.floor(Math.random() * 4);
+      let ex = 0, ey = 0;
+      if (edge === 0) { ex = Math.random() * w; ey = -20; }
+      if (edge === 1) { ex = w + 20; ey = Math.random() * h; }
+      if (edge === 2) { ex = Math.random() * w; ey = h + 20; }
+      if (edge === 3) { ex = -20; ey = Math.random() * h; }
+
+      enemies.push({ x: ex, y: ey, r: 15, speed: 1.35, hp: 30 });
+    }
+
+    for (let i = 0; i < 4; i++) spawnEnemy();
+
+    document.getElementById("fireBtn").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (enemies.length > 0) {
+        let nearest = enemies[0];
+        let bestDist = Math.hypot(nearest.x - player.x, nearest.y - player.y);
+        for (const en of enemies) {
+          const d = Math.hypot(en.x - player.x, en.y - player.y);
+          if (d < bestDist) { bestDist = d; nearest = en; }
+        }
+        player.aimAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+      }
+
+      bullets.push({
+        x: player.x + Math.cos(player.aimAngle) * 20,
+        y: player.y + Math.sin(player.aimAngle) * 20,
+        vx: Math.cos(player.aimAngle) * 9,
+        vy: Math.sin(player.aimAngle) * 9,
+        life: 65
+      });
+    });
+
+    function drawGround() {
+      ctx.fillStyle = "#1b2a1e";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 1;
+      const step = 48;
+      for (let x = 0; x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+    }
+
+    function loop() {
+      drawGround();
+
+      let dx = 0, dy = 0;
+      if (keys.up) dy -= 1;
+      if (keys.down) dy += 1;
+      if (keys.left) dx -= 1;
+      if (keys.right) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        dx /= len; dy /= len;
+        player.x = Math.max(player.r, Math.min(w - player.r, player.x + dx * player.speed));
+        player.y = Math.max(player.r, Math.min(h - player.r, player.y + dy * player.speed));
+        player.aimAngle = Math.atan2(dy, dx);
+      }
+
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.aimAngle);
+      ctx.fillStyle = "#eab308";
+      ctx.fillRect(8, -3, 14, 6);
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fill();
+
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.life--;
+
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#fde047";
+        ctx.fill();
+
+        if (b.life <= 0 || b.x < 0 || b.x > w || b.y < 0 || b.y > h) {
+          bullets.splice(i, 1);
+        }
+      }
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        const ang = Math.atan2(player.y - en.y, player.x - en.x);
+        en.x += Math.cos(ang) * en.speed;
+        en.y += Math.sin(ang) * en.speed;
+
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          const b = bullets[j];
+          if (Math.hypot(en.x - b.x, en.y - b.y) < en.r + 5) {
+            en.hp -= 15;
+            bullets.splice(j, 1);
+          }
+        }
+
+        if (Math.hypot(en.x - player.x, en.y - player.y) < en.r + player.r) {
+          player.hp = Math.max(0, player.hp - 0.5);
+          hpText.textContent = "HP: " + Math.floor(player.hp);
+          if (player.hp <= 0) {
+            player.hp = 100;
+            player.kills = 0;
+            hpText.textContent = "HP: 100";
+            killsText.textContent = "KILLS: 0";
+          }
+        }
+
+        if (en.hp <= 0) {
+          enemies.splice(i, 1);
+          player.kills += 1;
+          killsText.textContent = "KILLS: " + player.kills;
+          spawnEnemy();
+          continue;
+        }
+
+        ctx.beginPath();
+        ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fill();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>

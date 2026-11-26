@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Tap Bounce Pro - AMEZING DHRUV GAMES</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #060913; touch-action: none;
+      font-family: system-ui, -apple-system, sans-serif; color: #fff;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    .hud {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; z-index: 25;
+    }
+    .back-btn {
+      text-decoration: none;
+      background: #38bdf8;
+      color: #050811;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.85);
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 13px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .controls {
+      position: fixed; bottom: 22px; left: 18px; right: 18px;
+      display: flex; justify-content: space-between; gap: 16px;
+      z-index: 20;
+    }
+    .move-btn {
+      flex: 1; height: 60px; border-radius: 16px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff; font-size: 22px; font-weight: 800;
+    }
+    .move-btn:active {
+      background: rgba(250, 204, 21, 0.45);
+      transform: scale(0.96);
+    }
+
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(4, 7, 15, 0.82);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 12px; z-index: 30; text-align: center; padding: 20px;
+    }
+    .overlay.show { display: flex; }
+    .overlay h2 { font-size: 28px; color: #facc15; }
+    .overlay p { font-size: 15px; color: #cbd5e1; }
+    .restart-btn {
+      margin-top: 6px;
+      padding: 12px 24px;
+      border: none; border-radius: 12px;
+      background: #22c55e; color: #052e16;
+      font-size: 15px; font-weight: 900; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <a class="back-btn" href="index.html">← Home</a>
+    <div class="pill" id="scoreText">SCORE: 0</div>
+    <div class="pill" id="bestText">BEST: 0</div>
+  </div>
+
+  <canvas id="stage"></canvas>
+
+  <div class="controls">
+    <button class="move-btn" id="leftBtn" type="button">◀</button>
+    <button class="move-btn" id="rightBtn" type="button">▶</button>
+  </div>
+
+  <div class="overlay" id="overBox">
+    <h2>BOUNCE OVER!</h2>
+    <p id="finalText">Score: 0</p>
+    <button class="restart-btn" id="againBtn" type="button">PLAY AGAIN</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const scoreText = document.getElementById("scoreText");
+    const bestText = document.getElementById("bestText");
+    const overBox = document.getElementById("overBox");
+    const finalText = document.getElementById("finalText");
+
+    let w = window.innerWidth || 360;
+    let h = window.innerHeight || 640;
+    canvas.width = w;
+    canvas.height = h;
+
+    window.addEventListener("resize", () => {
+      w = canvas.width = window.innerWidth || 360;
+      h = canvas.height = window.innerHeight || 640;
+    });
+
+    let best = Number(localStorage.getItem("dhruv_bounce_best") || 0);
+    bestText.textContent = "BEST: " + best;
+
+    const hold = { left: false, right: false };
+
+    function bindSide(id, key) {
+      const el = document.getElementById(id);
+      const on = (e) => { e.preventDefault(); hold[key] = true; };
+      const off = (e) => { e.preventDefault(); hold[key] = false; };
+      el.addEventListener("pointerdown", on);
+      el.addEventListener("pointerup", off);
+      el.addEventListener("pointerleave", off);
+      el.addEventListener("pointercancel", off);
+    }
+
+    bindSide("leftBtn", "left");
+    bindSide("rightBtn", "right");
+
+    // Tap left/right half of screen also steers
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.clientX < w / 2) hold.left = true;
+      else hold.right = true;
+    });
+    window.addEventListener("pointerup", () => {
+      hold.left = false;
+      hold.right = false;
+    });
+
+    let ball, platforms, score, isGameOver;
+
+    function initGame() {
+      score = 0;
+      isGameOver = false;
+      scoreText.textContent = "SCORE: 0";
+      overBox.classList.remove("show");
+
+      ball = {
+        x: w * 0.5,
+        y: h * 0.65,
+        r: 14,
+        vx: 0,
+        vy: -9.5,
+        gravity: 0.34,
+        bounceVy: -10.2
+      };
+
+      platforms = [];
+      const count = 8;
+      const gap = (h - 140) / count;
+
+      for (let i = 0; i < count; i++) {
+        const pw = Math.max(68, Math.min(105, w * 0.24));
+        const px = Math.random() * Math.max(10, w - pw);
+        const py = h - 110 - i * gap;
+        const moving = i > 1 && Math.random() < 0.45;
+        const speed = moving ? (Math.random() < 0.5 ? -1.8 : 1.8) : 0;
+        const boost = !moving && i > 2 && Math.random() < 0.2;
+
+        platforms.push({ x: px, y: py, w: pw, h: 12, speed, boost, scored: false });
+      }
+    }
+
+    function finishGame() {
+      if (isGameOver) return;
+      isGameOver = true;
+      finalText.textContent = "Your Score: " + score;
+      if (score > best) {
+        best = score;
+        localStorage.setItem("dhruv_bounce_best", String(best));
+        bestText.textContent = "BEST: " + best;
+      }
+      overBox.classList.add("show");
+    }
+
+    document.getElementById("againBtn").addEventListener("click", initGame);
+
+    function loop() {
+      ctx.fillStyle = "#060913";
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle background grid
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 40) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 40) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      if (!isGameOver) {
+        if (hold.left) ball.vx = -5.2;
+        else if (hold.right) ball.vx = 5.2;
+        else ball.vx *= 0.82;
+
+        ball.x += ball.vx;
+        if (ball.x < -ball.r) ball.x = w + ball.r;
+        if (ball.x > w + ball.r) ball.x = -ball.r;
+
+        ball.vy += ball.gravity;
+        ball.y += ball.vy;
+
+        // Scroll camera up when ball passes upper half
+        if (ball.y < h * 0.42 && ball.vy < 0) {
+          const shift = -ball.vy;
+          ball.y = h * 0.42;
+
+          for (const p of platforms) {
+            p.y += shift;
+            if (!p.scored && p.y > ball.y + ball.r) {
+              p.scored = true;
+              score += p.boost ? 25 : 10;
+              scoreText.textContent = "SCORE: " + score;
+              if (score > best) {
+                best = score;
+                localStorage.setItem("dhruv_bounce_best", String(best));
+                bestText.textContent = "BEST: " + best;
+              }
+            }
+          }
+        }
+
+        // Move & recycle platforms
+        for (let i = 0; i < platforms.length; i++) {
+          const p = platforms[i];
+          if (p.speed !== 0) {
+            p.x += p.speed;
+            if (p.x <= 8 || p.x + p.w >= w - 8) {
+              p.speed *= -1;
+            }
+          }
+
+          // Bounce only when falling onto platform top
+          if (
+            ball.vy > 0 &&
+            ball.x + ball.r * 0.7 > p.x &&
+            ball.x - ball.r * 0.7 < p.x + p.w &&
+            ball.y + ball.r >= p.y &&
+            ball.y + ball.r <= p.y + p.h + ball.vy + 2
+          ) {
+            ball.y = p.y - ball.r;
+            ball.vy = p.boost ? -14.5 : ball.bounceVy;
+          }
+
+          if (p.y > h + 20) {
+            const highestY = Math.min(...platforms.map(item => item.y));
+            p.y = highestY - Math.max(70, Math.min(105, (h - 150) / platforms.length));
+            p.x = Math.random() * Math.max(10, w - p.w);
+            p.scored = false;
+            p.boost = Math.random() < 0.22;
+            p.speed = Math.random() < 0.5 ? (Math.random() < 0.5 ? -2.1 : 2.1) : 0;
+          }
+        }
+
+        if (ball.y - ball.r > h) {
+          finishGame();
+        }
+      }
+
+      // Draw platforms
+      for (const p of platforms) {
+        ctx.fillStyle = p.boost ? "#facc15" : p.speed !== 0 ? "#38bdf8" : "#22c55e";
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+      }
+
+      // Draw ball
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#f43f5e";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#ffe4e6";
+      ctx.stroke();
+
+      requestAnimationFrame(loop);
+    }
+
+    initGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
